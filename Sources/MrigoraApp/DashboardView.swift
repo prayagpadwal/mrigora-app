@@ -1,132 +1,108 @@
 import MrigoraCore
 import SwiftUI
 
-/// The Home screen: how storage splits by kind, what could go, and where
-/// downloads came from. Three panels of rows; every row opens its list.
+/// The Home screen: what's on this Mac, what can go, and where it came from.
 struct DashboardView: View {
-    private static let shownSources = 6
-    private static let twoColumns = Array(repeating: GridItem(.flexible(), spacing: 24), count: 2)
-
     let models: AppModels
     let open: (Screen) -> Void
-    /// The row clicked once; a double-click opens it.
-    @State private var selectedRow: String?
+    /// The tile clicked once; a double-click opens it.
+    @State private var selectedTile: String?
 
     private var stats: LibraryStats { models.index.stats }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                storagePanel
-                spacePanel
-                if !stats.sources.isEmpty { sourcesPanel }
+            VStack(alignment: .leading, spacing: 32) {
+                greeting
+                librarySection
+                cleanUpSection
+                if !stats.sources.isEmpty { sourcesSection }
             }
-            .padding(24)
+            .padding(28)
         }
         .task { await scanDeveloperJunkOnce() }
     }
 
-    // MARK: Storage by kind
-
-    private var storagePanel: some View {
-        Panel {
-            HStack(alignment: .firstTextBaseline) {
-                Text(ByteFormat.string(stats.totalBytes))
-                    .font(.system(size: 34, weight: .bold, design: .rounded)).monospacedDigit()
+    private var greeting: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Self.greeting(for: Date())).font(.largeTitle.weight(.semibold))
                 Text(models.index.isLoading && stats.fileCount == 0
-                     ? "Reading your library…" : "in \(Plural.count(stats.fileCount, "file"))")
-                    .font(.title3).foregroundStyle(.secondary)
+                     ? "Reading your library…"
+                     : "\(stats.fileCount.formatted()) files · \(ByteFormat.string(stats.totalBytes)) on this Mac")
+                    .foregroundStyle(.secondary)
             }
-            StorageBar(stats: stats)
-            VStack(spacing: 0) {
+            Spacer()
+        }
+    }
+
+    private var librarySection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            SectionTitle(title: "Library", detail: "\(FileCategory.allCases.count)")
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 16)], spacing: 16) {
                 ForEach(stats.shelves) { shelf in
-                    let id = "kind-\(shelf.category.rawValue)"
-                    KindRow(shelf: shelf, share: stats.share(ofBytes: shelf.bytes))
-                        .opensOnDoubleClick(isSelected: selectedRow == id, cornerRadius: 8,
-                                            select: { selectedRow = id },
+                    let id = "shelf-\(shelf.category.rawValue)"
+                    ShelfCard(shelf: shelf)
+                        .opensOnDoubleClick(isSelected: selectedTile == id, select: { selectedTile = id },
                                             open: { open(.category(shelf.category)) })
                 }
             }
         }
     }
 
-    // MARK: Make Space
-
-    private struct SpaceEntry: Identifiable {
-        let title: String
-        let symbol: String
-        let bytes: Int64
-        let detail: String
-        let screen: Screen
-        var id: String { title }
-    }
-
-    private var developerJunkBytes: Int64 {
-        CleanupSummary(projects: models.projects.projects, caches: models.caches.entries).totalBytes
-    }
-
-    /// Only lists that have something in them, largest first.
-    private var spaceEntries: [SpaceEntry] {
-        let lists = CleanupList.allCases.map { list in
+    private var cleanUpSection: some View {
+        let devBytes = CleanupSummary(projects: models.projects.projects, caches: models.caches.entries).totalBytes
+        let tints: [CleanupList: Color] = [
+            .forgottenDownloads: .blue, .oldScreenshots: .pink, .oldInstallers: .brown,
+            .bigOldVideos: .orange, .unusedApps: .indigo,
+        ]
+        let listCards = CleanupList.allCases.map { list in
             let files = list.items(in: stats)
-            return SpaceEntry(title: list.title, symbol: list.symbol, bytes: files.totalBytes,
-                              detail: Plural.count(files.count, "item"), screen: .cleanupList(list))
+            return (list.title, list.symbol, files.totalBytes, Plural.count(files.count, "item"),
+                    Screen.cleanupList(list), tints[list] ?? .gray)
         }
         let duplicates = models.duplicates
-        let others = [
-            SpaceEntry(title: Screen.duplicates.title, symbol: Screen.duplicates.symbol,
-                       bytes: duplicates.reclaimableBytes,
-                       detail: Plural.count(duplicates.extraCount, "copy", plural: "copies"), screen: .duplicates),
-            SpaceEntry(title: Screen.cleanUp.title, symbol: Screen.cleanUp.symbol, bytes: developerJunkBytes,
-                       detail: "Code and caches", screen: .cleanUp),
+        let cards: [(String, String, Int64, String, Screen, Color)] = listCards + [
+            ("Duplicates", "doc.on.doc", duplicates.reclaimableBytes,
+             Plural.count(duplicates.extraCount, "copy", plural: "copies"), .duplicates, .purple),
+            ("Developer Junk", "hammer", devBytes, "Code and caches", .cleanUp, .green),
         ]
-        return (lists + others).filter { $0.bytes > 0 }.sorted { $0.bytes > $1.bytes }
-    }
+        let reclaimable = stats.reclaimableBytes(including: duplicates.groups.flatMap(\.extras)) + devBytes
 
-    private var spacePanel: some View {
-        let entries = spaceEntries
-        let total = stats.reclaimableBytes(including: models.duplicates.groups.flatMap(\.extras)) + developerJunkBytes
-        return Panel {
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Make Space").font(.title3.weight(.semibold))
-                    Text(entries.isEmpty ? "Nothing to clear right now."
-                         : "\(ByteFormat.string(total)) could go. You decide what does.")
-                        .foregroundStyle(.secondary).monospacedDigit()
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionTitle(title: "Make Space", detail: nil)
+                if reclaimable > 0 {
+                    Text("\(ByteFormat.string(reclaimable)) to reclaim")
+                        .font(.callout.weight(.semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 10).padding(.vertical, 3)
+                        .background(.green.gradient, in: .capsule)
                 }
                 Spacer()
-                Button("Open Smart Clean") { open(.smartClean) }
             }
-            if !entries.isEmpty {
-                LazyVGrid(columns: Self.twoColumns, spacing: 0) {
-                    ForEach(entries) { entry in
-                        let id = "space-\(entry.id)"
-                        SummaryRow(title: entry.title, detail: entry.detail, bytes: entry.bytes) {
-                            Image(systemName: entry.symbol).foregroundStyle(.secondary)
-                        }
-                        .opensOnDoubleClick(isSelected: selectedRow == id, cornerRadius: 8,
-                                            select: { selectedRow = id }, open: { open(entry.screen) })
-                    }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 16)], spacing: 16) {
+                ForEach(cards, id: \.0) { card in
+                    let id = "cleanup-\(card.0)"
+                    CleanupCard(title: card.0, symbol: card.1, bytes: card.2, detail: card.3, tint: card.5)
+                        .opensOnDoubleClick(isSelected: selectedTile == id, select: { selectedTile = id },
+                                            open: { open(card.4) })
                 }
             }
         }
     }
 
-    // MARK: Download sources
-
-    private var sourcesPanel: some View {
-        Panel {
-            HStack {
-                Text("Where Downloads Came From").font(.title3.weight(.semibold))
+    private var sourcesSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionTitle(title: "Download Sources", detail: stats.sources.count.formatted())
                 Spacer()
-                Button("All \(Plural.count(stats.sources.count, "Source"))") { open(.downloadedFrom) }
+                SeeAll { open(.downloadedFrom) }
             }
-            LazyVGrid(columns: Self.twoColumns, spacing: 0) {
-                ForEach(stats.sources.prefix(Self.shownSources)) { summary in
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12)], spacing: 12) {
+                ForEach(stats.sources.prefix(8)) { summary in
                     let id = "source-\(summary.source.name)"
-                    SourceRow(summary: summary)
-                        .opensOnDoubleClick(isSelected: selectedRow == id, cornerRadius: 8,
-                                            select: { selectedRow = id },
+                    SourceCard(summary: summary)
+                        .opensOnDoubleClick(isSelected: selectedTile == id, select: { selectedTile = id },
                                             open: { open(.source(summary.source.name)) })
                 }
             }
@@ -139,128 +115,177 @@ struct DashboardView: View {
         async let cacheScan: Void = models.caches.refresh()
         _ = await (projectScan, cacheScan)
     }
-}
 
-// MARK: - Parts
-
-private struct Panel<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) { content }
-            .padding(18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.background, in: .rect(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.08)))
-    }
-}
-
-/// The whole Library as one bar, a segment per kind.
-private struct StorageBar: View {
-    let stats: LibraryStats
-
-    var body: some View {
-        GeometryReader { proxy in
-            HStack(spacing: 0) {
-                ForEach(stats.shelves) { shelf in
-                    shelf.category.tint.frame(width: proxy.size.width * stats.share(ofBytes: shelf.bytes))
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+    static func greeting(for date: Date) -> String {
+        switch Calendar.current.component(.hour, from: date) {
+        case 5..<12: "Good morning"
+        case 12..<17: "Good afternoon"
+        default: "Good evening"
         }
-        .frame(height: 14)
-        .background(.quaternary)
-        .clipShape(.rect(cornerRadius: 4))
-        .accessibilityHidden(true)
     }
 }
 
-/// One kind of file: its colour in the bar, newest files, count and size.
-private struct KindRow: View {
+// MARK: - Cards
+
+private struct ShelfCard: View {
     let shelf: LibraryStats.Shelf
-    let share: Double
 
     var body: some View {
-        HStack(spacing: 12) {
-            RoundedRectangle(cornerRadius: 3).fill(shelf.category.tint).frame(width: 12, height: 12)
-            Text(shelf.category.title).fontWeight(.medium)
-            Spacer()
-            HStack(spacing: 4) {
-                ForEach(shelf.previews) { item in
-                    ThumbnailView(url: item.url, side: 24)
-                        .frame(width: 24, height: 24)
-                        .clipShape(.rect(cornerRadius: 4))
-                }
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Image(systemName: shelf.category.symbol)
+                    .font(.title3).foregroundStyle(shelf.category.tint)
+                    .frame(width: 38, height: 38)
+                    .background(shelf.category.tint.opacity(0.15), in: .circle)
+                Spacer()
+                PreviewStack(items: shelf.previews, extra: shelf.count - shelf.previews.count)
             }
-            Text(Plural.count(shelf.count, "file")).foregroundStyle(.secondary)
-                .frame(width: 90, alignment: .trailing)
-            Text(share.formatted(.percent.precision(.fractionLength(0)))).foregroundStyle(.secondary)
-                .frame(width: 50, alignment: .trailing)
-            Text(shelf.bytes > 0 ? ByteFormat.string(shelf.bytes) : "–").fontWeight(.medium)
-                .frame(width: 90, alignment: .trailing)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(shelf.category.title).font(.title3.weight(.semibold))
+                Text([Plural.count(shelf.count, "item"), shelf.bytes > 0 ? ByteFormat.string(shelf.bytes) : nil]
+                    .compactMap { $0 }.joined(separator: " · "))
+                    .font(.callout).foregroundStyle(.secondary).monospacedDigit()
+            }
         }
-        .monospacedDigit()
-        .padding(.horizontal, 8).padding(.vertical, 7)
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(colors: [shelf.category.tint.opacity(0.16), shelf.category.tint.opacity(0.05)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: .rect(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(shelf.category.tint.opacity(0.18)))
+        .contentShape(.rect(cornerRadius: 16))
     }
 }
 
-/// An icon, a title with a detail beside it, and a size at the end.
-private struct SummaryRow<Icon: View>: View {
+private struct CleanupCard: View {
     let title: String
-    let detail: String
+    let symbol: String
     let bytes: Int64
-    @ViewBuilder let icon: Icon
+    let detail: String
+    let tint: Color
 
     var body: some View {
-        HStack(spacing: 10) {
-            icon.frame(width: 24, height: 24)
-            Text(title).lineLimit(1)
-            Text(detail).font(.callout).foregroundStyle(.secondary).lineLimit(1)
-            Spacer(minLength: 4)
-            Text(ByteFormat.string(bytes)).fontWeight(.medium).fixedSize()
+        VStack(alignment: .leading, spacing: 10) {
+            Image(systemName: symbol)
+                .foregroundStyle(tint)
+                .frame(width: 34, height: 34)
+                .background(tint.opacity(0.14), in: .circle)
+            Text(title).font(.callout).foregroundStyle(.secondary)
+            HStack(alignment: .lastTextBaseline) {
+                Text(ByteFormat.string(bytes)).font(.title.weight(.semibold)).monospacedDigit()
+                    .lineLimit(1).fixedSize()
+                Spacer(minLength: 4)
+                Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+            }
         }
-        .monospacedDigit()
-        .padding(.horizontal, 8).padding(.vertical, 6)
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.background, in: .rect(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.primary.opacity(0.08)))
+        .contentShape(.rect(cornerRadius: 16))
     }
 }
 
-private struct SourceRow: View {
+struct SourceCard: View {
     let summary: LibraryStats.SourceSummary
 
     var body: some View {
-        SummaryRow(title: summary.source.name, detail: Plural.count(summary.count, "file"), bytes: summary.bytes) {
+        HStack(spacing: 12) {
             Text(String(summary.source.name.prefix(1)).uppercased())
-                .font(.callout.weight(.semibold)).foregroundStyle(.secondary)
-                .frame(width: 24, height: 24)
-                .background(.quaternary, in: .rect(cornerRadius: 5))
+                .font(.headline).foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(Self.color(for: summary.source.name).gradient, in: .rect(cornerRadius: 9))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(summary.source.name).font(.callout.weight(.semibold)).lineLimit(1)
+                Text("\(Plural.count(summary.count, "file")) · \(ByteFormat.string(summary.bytes))")
+                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(.background, in: .rect(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.08)))
+        .contentShape(.rect(cornerRadius: 12))
+    }
+
+    /// A stable colour per source name.
+    static func color(for name: String) -> Color {
+        let palette: [Color] = [.indigo, .teal, .orange, .pink, .blue, .green, .purple, .red]
+        let hash = name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7fffffff }
+        return palette[hash % palette.count]
+    }
+}
+
+/// Up to three overlapping thumbnails plus a "+N" chip.
+private struct PreviewStack: View {
+    let items: [FileItem]
+    let extra: Int
+
+    var body: some View {
+        HStack(spacing: -10) {
+            ForEach(items) { item in
+                ThumbnailView(url: item.url, side: 30)
+                    .frame(width: 30, height: 30)
+                    .clipShape(.circle)
+                    .overlay(Circle().strokeBorder(.background, lineWidth: 2))
+            }
+            if extra > 0 {
+                Text("+\(min(extra, 99))")
+                    .font(.caption2.weight(.semibold))
+                    .frame(width: 30, height: 30)
+                    .background(.background, in: .circle)
+                    .overlay(Circle().strokeBorder(Color.primary.opacity(0.1)))
+            }
         }
     }
 }
 
-/// Every download source, most files first.
+private struct SectionTitle: View {
+    let title: String
+    let detail: String?
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(title).font(.title2.weight(.semibold))
+            if let detail { CountPill(text: detail) }
+        }
+    }
+}
+
+private struct SeeAll: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { Label("All sources", systemImage: "arrow.right").labelStyle(.titleAndIcon) }
+            .buttonStyle(.link)
+    }
+}
+
+/// Every download source as a grid of cards.
 struct SourcesView: View {
     let sources: [LibraryStats.SourceSummary]
     let open: (Screen) -> Void
-    @State private var selectedRow: String?
+    @State private var selectedTile: String?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text(Screen.downloadedFrom.title).font(.largeTitle.weight(.semibold))
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text("Download Sources").font(.largeTitle.weight(.semibold))
+                    CountPill(text: sources.count.formatted())
+                }
                 if sources.isEmpty {
                     ContentUnavailableView("No downloads yet", systemImage: "arrow.down.circle",
                                            description: Text("Files you download from the web show up here."))
-                } else {
-                    Panel {
-                        LazyVStack(spacing: 0) {
-                            ForEach(sources) { summary in
-                                let id = summary.source.name
-                                SourceRow(summary: summary)
-                                    .opensOnDoubleClick(isSelected: selectedRow == id, cornerRadius: 8,
-                                                        select: { selectedRow = id },
-                                                        open: { open(.source(summary.source.name)) })
-                            }
-                        }
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 12)], spacing: 12) {
+                    ForEach(sources) { summary in
+                        let id = summary.source.name
+                        SourceCard(summary: summary)
+                            .opensOnDoubleClick(isSelected: selectedTile == id, select: { selectedTile = id },
+                                                open: { open(.source(summary.source.name)) })
                     }
                 }
             }

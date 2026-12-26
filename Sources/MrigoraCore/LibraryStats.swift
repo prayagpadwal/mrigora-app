@@ -135,11 +135,6 @@ public struct LibraryStats: Sendable {
         return lists.joined().reduce(0) { total, item in seen.insert(item.url).inserted ? total + item.bytes : total }
     }
 
-    /// The part of the Library that `bytes` takes, 0 to 1, for Home's bars.
-    public func share(ofBytes bytes: Int64) -> Double {
-        totalBytes > 0 ? min(1, Double(bytes) / Double(totalBytes)) : 0
-    }
-
     public func shelf(_ category: FileCategory) -> Shelf? {
         shelves.first { $0.category == category }
     }

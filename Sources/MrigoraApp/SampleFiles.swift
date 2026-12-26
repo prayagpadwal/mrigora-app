@@ -12,32 +12,44 @@ enum SampleFiles {
         let name: String
         let type: String
         let daysAgo: Double
-        var colors: (NSColor, NSColor)?
+        var scene: SampleArt.Scene?
+        var page: NSColor?
         var bytes: Int64?
         var from: [String] = []
     }
 
     private static let specs: [Spec] = [
-        Spec(name: "Beach sunset.png", type: "public.png", daysAgo: 0.2, colors: (.systemOrange, .systemPink)),
-        Spec(name: "Screenshot 2026-10-21 at 09.14.png", type: "public.png", daysAgo: 1,
-             colors: (.systemBlue, .systemTeal)),
-        Spec(name: "Mountains.png", type: "public.png", daysAgo: 2, colors: (.systemIndigo, .systemPurple),
-             from: ["https://images.unsplash.com/photo-1", "https://unsplash.com/photos/mountains"]),
-        Spec(name: "Team offsite.png", type: "public.png", daysAgo: 4, colors: (.systemGreen, .systemYellow),
-             from: ["https://files.slack.com/files-pri/T1/offsite.png"]),
-        Spec(name: "Screenshot 2026-08-02 at 18.40.png", type: "public.png", daysAgo: 80,
-             colors: (.systemGray, .white)),
-        Spec(name: "Invoice October.pdf", type: "com.adobe.pdf", daysAgo: 3, bytes: 240_000,
-             from: ["https://mail-attachment.googleusercontent.com/a", "https://mail.google.com/mail/u/0"]),
-        Spec(name: "Pitch deck.pdf", type: "com.adobe.pdf", daysAgo: 6, bytes: 8 * mb,
+        Spec(name: "Beach sunset.png", type: "public.png", daysAgo: 0.2, scene: .sunset),
+        Spec(name: "Pitch deck.pdf", type: "com.adobe.pdf", daysAgo: 0.4, page: .systemIndigo, bytes: 8 * mb,
              from: ["https://drive.usercontent.google.com/download?id=1"]),
-        Spec(name: "Meeting notes.txt", type: "public.plain-text", daysAgo: 2.5),
-        Spec(name: "Logo ideas.png", type: "public.png", daysAgo: 9, colors: (.systemPink, .systemPurple),
+        Spec(name: "Mountains.png", type: "public.png", daysAgo: 0.6, scene: .mountains,
+             from: ["https://images.unsplash.com/photo-1", "https://unsplash.com/photos/a"]),
+        Spec(name: "Screenshot 2026-10-21 at 09.14.png", type: "public.png", daysAgo: 1, scene: .window(.systemBlue)),
+        Spec(name: "Invoice October.pdf", type: "com.adobe.pdf", daysAgo: 1.5, page: .systemTeal, bytes: 240_000,
+             from: ["https://mail-attachment.googleusercontent.com/a", "https://mail.google.com/mail/u/0"]),
+        Spec(name: "Logo ideas.png", type: "public.png", daysAgo: 2, scene: .logo(.systemPink, .systemOrange),
              from: ["https://files.oaiusercontent.com/file-abc", "https://chatgpt.com/c/1"]),
+        Spec(name: "Forest walk.png", type: "public.png", daysAgo: 2.5, scene: .forest),
+        Spec(name: "Travel plan.pdf", type: "com.adobe.pdf", daysAgo: 3, page: .systemOrange, bytes: 1_200_000,
+             from: ["https://mail-attachment.googleusercontent.com/a", "https://mail.google.com/mail/u/0"]),
+        Spec(name: "Night sky.png", type: "public.png", daysAgo: 3.5, scene: .night,
+             from: ["https://images.unsplash.com/photo-1", "https://unsplash.com/photos/a"]),
+        Spec(name: "Dashboard mockup.png", type: "public.png", daysAgo: 4, scene: .window(.systemPurple),
+             from: ["https://files.slack.com/files-pri/T1/a.png"]),
+        Spec(name: "Desert road.png", type: "public.png", daysAgo: 5, scene: .desert,
+             from: ["https://images.unsplash.com/photo-1", "https://unsplash.com/photos/a"]),
+        Spec(name: "Quarterly report.pdf", type: "com.adobe.pdf", daysAgo: 5.5, page: .systemPink, bytes: 3 * mb,
+             from: ["https://mail-attachment.googleusercontent.com/a", "https://mail.google.com/mail/u/0"]),
+        Spec(name: "Sea view.png", type: "public.png", daysAgo: 7, scene: .sea),
         Spec(name: "Launch video.mov", type: "com.apple.quicktime-movie", daysAgo: 12, bytes: 2 * gb + 400 * mb),
+        Spec(name: "Demo recording.mp4", type: "public.mpeg-4", daysAgo: 16, bytes: 1 * gb + 100 * mb,
+             from: ["https://files.slack.com/files-pri/T1/a.png"]),
+        Spec(name: "Podcast episode.mp3", type: "public.mp3", daysAgo: 20, bytes: 48 * mb),
+        Spec(name: "Interview.m4a", type: "com.apple.m4a-audio", daysAgo: 24, bytes: 92 * mb),
+        Spec(name: "Conference talk.mov", type: "com.apple.quicktime-movie", daysAgo: 420, bytes: 3 * gb + 600 * mb),
+        Spec(name: "Screenshot 2026-08-02 at 18.40.png", type: "public.png", daysAgo: 80, scene: .window(.systemGreen)),
         Spec(name: "Old installer.dmg", type: "com.apple.disk-image-udif", daysAgo: 140, bytes: 620 * mb,
              from: ["https://download.example.com/app.dmg", "https://www.example.com/download"]),
-        Spec(name: "Podcast episode.mp3", type: "public.mp3", daysAgo: 20, bytes: 48 * mb),
         Spec(name: "Archive 2025.zip", type: "public.zip-archive", daysAgo: 200, bytes: 900 * mb,
              from: ["https://objects.githubusercontent.com/a", "https://github.com/org/repo/releases"]),
     ]
@@ -53,8 +65,10 @@ enum SampleFiles {
         var items = try specs.map { spec -> FileItem in
             // Downloaded files live in a Downloads folder so "forgotten downloads" has something to find.
             let url = (spec.from.isEmpty ? folder : downloads).appendingPathComponent(spec.name)
-            if let colors = spec.colors {
-                try gradientPNG(from: colors.0, to: colors.1, label: String(spec.name.prefix(1))).write(to: url)
+            if let scene = spec.scene {
+                try SampleArt.png(scene).write(to: url)
+            } else if let tint = spec.page {
+                try SampleArt.pdf(title: url.deletingPathExtension().lastPathComponent, tint: tint).write(to: url)
             } else {
                 try Data("Sample \(spec.name)\n".utf8).write(to: url)
             }
@@ -72,23 +86,5 @@ enum SampleFiles {
                                   whereFroms: []))
         }
         return items.sorted(by: FileItem.newestFirst)
-    }
-
-    private static func gradientPNG(from start: NSColor, to end: NSColor, label: String) throws -> Data {
-        let size = NSSize(width: 640, height: 420)
-        let image = NSImage(size: size, flipped: false) { rect in
-            NSGradient(starting: start, ending: end)?.draw(in: rect, angle: 35)
-            let attributes: [NSAttributedString.Key: Any] = [
-                .font: NSFont.systemFont(ofSize: 160, weight: .heavy),
-                .foregroundColor: NSColor.white.withAlphaComponent(0.85),
-            ]
-            let text = NSAttributedString(string: label, attributes: attributes)
-            text.draw(at: NSPoint(x: rect.midX - text.size().width / 2, y: rect.midY - text.size().height / 2))
-            return true
-        }
-        guard let tiff = image.tiffRepresentation, let bitmap = NSBitmapImageRep(data: tiff),
-              let png = bitmap.representation(using: .png, properties: [:])
-        else { throw Snapshots.SnapshotError.noPNG }
-        return png
     }
 }

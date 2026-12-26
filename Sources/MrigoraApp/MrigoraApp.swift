@@ -166,8 +166,8 @@ enum Screen: Hashable {
     /// Any folder on disk, as opened by Show in Enclosing Folder.
     case folder(URL)
 
-    static let overview: [Screen] = [.home, .recents, .downloadedFrom, .health]
-    static let kinds: [Screen] = FileCategory.allCases.map { .category($0) } + [.screenshots, .largeFiles]
+    static let library: [Screen] = [.home, .health, .recents] + FileCategory.allCases.map { .category($0) }
+    static let collections: [Screen] = [.largeFiles, .screenshots, .downloadedFrom]
     static let cleanUpScreens: [Screen] = [.smartClean, .duplicates] + CleanupList.allCases.map { .cleanupList($0) }
         + [.tidyUp, .cleanUp, .activity]
     /// Standard folders (with their cloud copies), then each cloud drive.
@@ -251,7 +251,7 @@ struct RootView: View {
                 .modifier(ClearTitleBar())
         } detail: {
             VStack(spacing: 0) {
-                TopBar(query: $navigation.query)
+                TopBar(query: $navigation.query, librarySize: models.index.stats.totalBytes)
                 Divider()
                 content
             }

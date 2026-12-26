@@ -32,8 +32,8 @@ struct SearchResultsView: View {
         let results = sorted(index.search(query, contentPaths: contentPaths))
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                filters(query)
                 header(count: results.count, bytes: results.totalBytes)
+                understoodAs(query)
                 FileGrid(items: results, isLoading: index.isLoading, emptySymbol: "magnifyingglass",
                          emptyMessage: "No files match. Try removing a chip.")
             }
@@ -50,10 +50,10 @@ struct SearchResultsView: View {
     private func header(count: Int, bytes: Int64) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(count == 0 ? "No matches" : Plural.count(count, "match", plural: "matches"))
-                    .font(.largeTitle.weight(.semibold)).monospacedDigit()
+                Text("Results for “\(text)”").font(.largeTitle.weight(.semibold)).lineLimit(1)
                 HStack(spacing: 10) {
-                    Text(ByteFormat.string(bytes)).foregroundStyle(.secondary).monospacedDigit()
+                    Text("\(Plural.count(count, "match", plural: "matches")) · \(ByteFormat.string(bytes))")
+                        .foregroundStyle(.secondary).monospacedDigit()
                     saveButton
                 }
             }
@@ -66,10 +66,10 @@ struct SearchResultsView: View {
         }
     }
 
-    @ViewBuilder private func filters(_ query: SearchQuery) -> some View {
+    @ViewBuilder private func understoodAs(_ query: SearchQuery) -> some View {
         if !query.chips.isEmpty {
             HStack(spacing: 8) {
-                Text("Looking for")
+                Label("Looking for", systemImage: "sparkles")
                     .font(.callout).foregroundStyle(.secondary)
                 ForEach(query.chips) { chip in
                     Button { text = query.removing(chip).phrase } label: {
@@ -79,7 +79,8 @@ struct SearchResultsView: View {
                         }
                         .font(.callout.weight(.medium))
                         .padding(.horizontal, 10).padding(.vertical, 4)
-                        .background(.quaternary, in: .rect(cornerRadius: 6))
+                        .background(Color.accentColor.opacity(0.14), in: .capsule)
+                        .overlay(Capsule().strokeBorder(Color.accentColor.opacity(0.25)))
                     }
                     .buttonStyle(.plain)
                     .help("Remove “\(chip.label)” from the search")

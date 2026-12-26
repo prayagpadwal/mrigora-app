@@ -217,7 +217,7 @@ private struct FileRow: View {
     }
 }
 
-/// One file: a large preview, then its name, kind, size and date.
+/// One file: a large preview, a kind-and-size badge, name and date.
 struct FileCard: View {
     let item: FileItem
     var isSelected = false
@@ -226,17 +226,16 @@ struct FileCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ThumbnailView(url: item.url, side: 120 * scale)
-                .frame(maxWidth: .infinity, minHeight: 150 * scale, maxHeight: 150 * scale)
-                .background((item.category?.tint ?? .gray).opacity(0.08))
+            ZStack(alignment: .topLeading) {
+                ThumbnailView(url: item.url, side: 120 * scale)
+                    .frame(maxWidth: .infinity, minHeight: 150 * scale, maxHeight: 150 * scale)
+                    .background(.quaternary.opacity(0.35))
+                KindBadge(item: item).padding(8)
+            }
             VStack(alignment: .leading, spacing: 3) {
                 RenamableName(url: item.url, font: .callout.weight(.medium))
-                HStack(spacing: 6) {
-                    Text(kindAndSize)
-                    Spacer(minLength: 0)
-                    Text(item.relevantDate.map { $0.formatted(date: .numeric, time: .omitted) } ?? "")
-                }
-                .font(.caption).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+                Text(item.relevantDate.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? " ")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             .padding(10)
         }
@@ -250,10 +249,23 @@ struct FileCard: View {
         .contentShape(.rect(cornerRadius: 12))
         .modifier(SelectionDragItem(url: item.url))
     }
+}
 
-    private var kindAndSize: String {
+private struct KindBadge: View {
+    let item: FileItem
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle().fill(item.category?.tint ?? .gray).frame(width: 6, height: 6)
+            Text(label).font(.caption2.weight(.semibold)).monospacedDigit()
+        }
+        .padding(.horizontal, 7).padding(.vertical, 3)
+        .background(.regularMaterial, in: .capsule)
+    }
+
+    private var label: String {
         let kind = item.url.pathExtension.isEmpty ? (item.category?.title ?? "File") : item.url.pathExtension.uppercased()
-        return item.bytes > 0 ? "\(kind), \(ByteFormat.string(item.bytes))" : kind
+        return item.bytes > 0 ? "\(kind) · \(ByteFormat.string(item.bytes))" : kind
     }
 }
 

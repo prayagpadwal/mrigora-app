@@ -59,14 +59,6 @@ private func file(
 }
 
 @Suite struct LibraryStatsTests {
-    @Test func shareIsThePartOfTheLibraryAKindTakes() {
-        let mixed = [file("/Users/you/a.png", bytes: 300), file("/Users/you/b.pdf", type: "com.adobe.pdf", bytes: 100)]
-        let stats = LibraryStats(items: mixed)
-        #expect(stats.share(ofBytes: stats.shelf(.images)?.bytes ?? 0) == 0.75)
-        #expect(stats.share(ofBytes: stats.shelf(.music)?.bytes ?? 0) == 0)
-        #expect(LibraryStats(items: []).share(ofBytes: 10) == 0)
-    }
-
     private let items = [
         file("/Users/you/Pictures/a.png", bytes: 300, daysAgo: 1),
         file("/Users/you/Pictures/b.png", bytes: 200, daysAgo: 2),

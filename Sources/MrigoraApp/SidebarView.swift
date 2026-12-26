@@ -13,7 +13,6 @@ struct SidebarView: View {
     @Environment(SavedSearchesModel.self) private var savedSearches: SavedSearchesModel?
     // Which sections are open; click a heading to fold it. Remembered.
     @AppStorage("sidebar.locations") private var showsLocations = true
-    @AppStorage("sidebar.kinds") private var showsKinds = true
     @AppStorage("sidebar.savedSearches") private var showsSavedSearches = true
     @AppStorage("sidebar.workspaces") private var showsWorkspaces = true
     @AppStorage("sidebar.cleanUp") private var showsCleanUp = true
@@ -23,7 +22,7 @@ struct SidebarView: View {
             // The brand scrolls with the list: pinned above it with
             // safeAreaInset, macOS drew a divider through the icon.
             brand.listRowInsets(EdgeInsets()).selectionDisabled()
-            Section { rows(Screen.overview) }
+            Section { rows(Screen.library) }
             // Locations sit high, where Finder keeps its folders.
             // Each foldable section starts with its heading as an ordinary row:
             // a real section header gets macOS's own hover arrow, which made
@@ -32,10 +31,7 @@ struct SidebarView: View {
                 FoldingHeader(title: "Locations", isExpanded: $showsLocations)
                 if showsLocations { rows([.dualPane] + Screen.locations) }
             }
-            Section {
-                FoldingHeader(title: "Kinds", isExpanded: $showsKinds)
-                if showsKinds { rows(Screen.kinds) }
-            }
+            Section { rows(Screen.collections) }
             if let savedSearches, !savedSearches.searches.isEmpty {
                 Section {
                     FoldingHeader(title: "Saved Searches", isExpanded: $showsSavedSearches)
@@ -126,7 +122,10 @@ struct SidebarView: View {
         case .downloadedFrom:
             count(stats.sources.count)
         case .largeFiles where !stats.largeFiles.isEmpty:
-            count(stats.largeFiles.count)
+            Text("\(stats.largeFiles.count)")
+                .font(.caption.bold()).monospacedDigit()
+                .padding(.horizontal, 7).padding(.vertical, 2)
+                .background(.orange, in: .capsule).foregroundStyle(.white)
         case .smartClean:
             size(smartCleanBytes)
         case .duplicates:
@@ -153,9 +152,10 @@ struct SidebarView: View {
     }
 }
 
-/// The search field and file actions that sit above every screen.
+/// The search field and library size that sit above every screen.
 struct TopBar: View {
     @Binding var query: String
+    let librarySize: Int64
     @Environment(Selection.self) private var selection
     @Environment(Navigation.self) private var navigation
     @Environment(FileOps.self) private var fileOps
@@ -185,6 +185,12 @@ struct TopBar: View {
             .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 9))
 
             Spacer()
+            HStack(spacing: 4) {
+                Text("Library").foregroundStyle(.secondary)
+                Text(ByteFormat.string(librarySize)).fontWeight(.semibold).monospacedDigit()
+            }
+            .font(.callout)
+
             quickActions
 
             Picker("View", selection: Bindable(selection).viewMode) {
