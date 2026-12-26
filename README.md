@@ -7,6 +7,9 @@ outright.
 
 Built with SwiftUI and Apple's own frameworks only: no third-party packages.
 
+> **Beta:** Mrigora moves, renames and trashes real files. Keep a backup, and
+> please report anything that goes wrong in Issues.
+
 ## Features
 
 - **Library:** images, videos, music, documents, archives and apps from your
