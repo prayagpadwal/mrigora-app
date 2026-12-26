@@ -101,6 +101,10 @@ struct SnapshotStage {
         window.contentView = host
     }
 
+    func setAppearance(_ name: NSAppearance.Name) {
+        window.appearance = NSAppearance(named: name)
+    }
+
     func settle(turns: Int) {
         for _ in 0..<turns {
             host.layoutSubtreeIfNeeded()

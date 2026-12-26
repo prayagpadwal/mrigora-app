@@ -13,7 +13,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 export SVT_LOG=1  # errors only
 command -v ffmpeg >/dev/null || { echo "clips.sh needs ffmpeg (brew install ffmpeg)" >&2; exit 1; }
-xcrun swiftc -O "$ROOT/scripts/clips.swift" -o "$WORK/compose" &
+xcrun swiftc -O "$ROOT"/scripts/demo/{Shared,clips/main}.swift -o "$WORK/compose" &
 compiler=$!
 "$ROOT/scripts/build-app.sh" >/dev/null
 wait $compiler
