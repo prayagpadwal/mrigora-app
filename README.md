@@ -32,15 +32,27 @@ Library, understands plain-English searches, and helps you make space.
 Type *"pdfs from gmail this month"*. Each part Mrigora understood becomes a
 chip you can remove.
 
-![Typing "pdfs from gmail this month", then removing the Gmail chip to widen the search](docs/images/search.gif)
+<picture>
+  <source media="(-webkit-video-playable-inline)" srcset="docs/images/search.gif">
+  <source type="image/avif" srcset="docs/images/search.avif">
+  <img src="docs/images/search.gif" alt="Typing &quot;pdfs from gmail this month&quot;, then removing the Gmail chip to widen the search">
+</picture>
 
 ### Browse by kind, see the details
 
-![Opening Images, selecting a picture, showing the Inspector and switching to a list](docs/images/browse.gif)
+<picture>
+  <source media="(-webkit-video-playable-inline)" srcset="docs/images/browse.gif">
+  <source type="image/avif" srcset="docs/images/browse.avif">
+  <img src="docs/images/browse.gif" alt="Opening Images, selecting a picture, showing the Inspector and switching to a list">
+</picture>
 
 ### See what your developer tools leave behind
 
-![Opening Developer Junk from Home and choosing four old projects to clear](docs/images/make-space.gif)
+<picture>
+  <source media="(-webkit-video-playable-inline)" srcset="docs/images/make-space.gif">
+  <source type="image/avif" srcset="docs/images/make-space.avif">
+  <img src="docs/images/make-space.gif" alt="Opening Developer Junk from Home and choosing four old projects to clear">
+</picture>
 
 *The clips are drawn from the app's own screens with made-up sample files; the
 pointer is added.*
