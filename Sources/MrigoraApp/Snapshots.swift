@@ -10,7 +10,7 @@ import SwiftUI
 /// needs no Screen Recording permission and touches no real files.
 @MainActor
 enum Snapshots {
-    private static let size = NSSize(width: 1280, height: 820)
+    static let size = NSSize(width: 1280, height: 820)
     private static let snapshotScreens: [Screen] = [
         .home, .recents, .category(.images), .category(.documents), .largeFiles,
         .smartClean, .duplicates, .downloadedFrom, .cleanUp, .projects, .caches,
@@ -71,31 +71,10 @@ enum Snapshots {
     }
 
     static func png(of view: some View, appearance: NSAppearance.Name, size: NSSize = size) throws -> Data {
-        let window = NSWindow(
-            contentRect: NSRect(origin: .zero, size: size),
-            styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
-        window.appearance = NSAppearance(named: appearance)
-        // An offscreen window paints no background, so supply the real one.
-        let host = NSHostingView(rootView: view
-            .environment(\.controlActiveState, .key)
-            .frame(width: size.width, height: size.height)
-            .background(Color(nsColor: .windowBackgroundColor)))
-        window.contentView = host
-
+        let stage = SnapshotStage(view: view, appearance: appearance, size: size)
         // Give SwiftUI run-loop turns to lay out, draw and load thumbnails.
-        for _ in 0..<15 {
-            host.layoutSubtreeIfNeeded()
-            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
-        }
-
-        guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
-            throw SnapshotError.noBitmap
-        }
-        host.cacheDisplay(in: host.bounds, to: bitmap)
-        guard let data = bitmap.representation(using: .png, properties: [:]) else {
-            throw SnapshotError.noPNG
-        }
-        return data
+        stage.settle(turns: 15)
+        return try stage.png()
     }
 
     enum SnapshotError: Error {
@@ -103,8 +82,58 @@ enum Snapshots {
     }
 }
 
-/// Believable sample data for snapshots.
-private enum Fixtures {
+/// An offscreen window that draws a view to PNG, as often as needed.
+@MainActor
+struct SnapshotStage {
+    private let window: NSWindow
+    private let host: NSView
+
+    init(view: some View, appearance: NSAppearance.Name, size: NSSize = Snapshots.size) {
+        window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: appearance)
+        // An offscreen window paints no background, so supply the real one.
+        host = NSHostingView(rootView: view
+            .environment(\.controlActiveState, .key)
+            .frame(width: size.width, height: size.height)
+            .background(Color(nsColor: .windowBackgroundColor)))
+        window.contentView = host
+    }
+
+    func settle(turns: Int) {
+        for _ in 0..<turns {
+            host.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        }
+    }
+
+    /// Puts the sidebar back to `width`; offscreen, a table can push it across the window.
+    func holdSidebar(at width: CGFloat) {
+        guard let split = Self.splitView(in: host), let sidebar = split.arrangedSubviews.first,
+              abs(sidebar.frame.width - width) > 1 else { return }
+        split.setPosition(width, ofDividerAt: 0)
+        settle(turns: 5)
+    }
+
+    private static func splitView(in view: NSView) -> NSSplitView? {
+        (view as? NSSplitView) ?? view.subviews.lazy.compactMap(splitView).first
+    }
+
+    func png() throws -> Data {
+        guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
+            throw Snapshots.SnapshotError.noBitmap
+        }
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        guard let data = bitmap.representation(using: .png, properties: [:]) else {
+            throw Snapshots.SnapshotError.noPNG
+        }
+        return data
+    }
+}
+
+/// Believable sample data for snapshots and demo clips.
+enum Fixtures {
     static let workspaceID = UUID(uuidString: "6F1D3C2A-0000-4000-8000-000000000001")!
     private static let day: TimeInterval = 86_400
     private static let gb: Int64 = 1_000_000_000

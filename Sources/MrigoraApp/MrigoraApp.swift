@@ -8,6 +8,7 @@ struct MrigoraApp: App {
 
     init() {
         Snapshots.renderIfRequested()
+        DemoClips.renderIfRequested()
     }
 
     var body: some Scene {

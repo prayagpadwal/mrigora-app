@@ -56,7 +56,8 @@ enum SampleFiles {
 
     @MainActor
     static func make() throws -> [FileItem] {
-        let folder = FileManager.default.temporaryDirectory
+        // Not the per-user temporary folder: its path is unique to a Mac and shows in the Inspector.
+        let folder = URL(fileURLWithPath: "/tmp", isDirectory: true)
             .appendingPathComponent("mrigora-sample-files", isDirectory: true)
         let downloads = folder.appendingPathComponent("Downloads", isDirectory: true)
         try? FileManager.default.removeItem(at: folder)

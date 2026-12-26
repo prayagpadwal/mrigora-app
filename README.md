@@ -32,17 +32,18 @@ Library, understands plain-English searches, and helps you make space.
 Type *"pdfs from gmail this month"*. Each part Mrigora understood becomes a
 chip you can remove.
 
-![Search results for "pdfs from gmail this month"](docs/images/search.png)
+![Typing "pdfs from gmail this month", then removing the Gmail chip to widen the search](docs/images/search.gif)
 
-### Everything recent in one place
+### Browse by kind, see the details
 
-![The Recents screen, showing files of every kind in a grid](docs/images/recents.png)
+![Opening Images, selecting a picture, showing the Inspector and switching to a list](docs/images/browse.gif)
 
 ### See what your developer tools leave behind
 
-![The Developer Junk screen, showing space used by Xcode, old projects and package managers](docs/images/developer-junk.png)
+![Opening Developer Junk from Home and choosing four old projects to clear](docs/images/make-space.gif)
 
-*Screenshots show made-up sample files.*
+*The clips are drawn from the app's own screens with made-up sample files; the
+pointer is added.*
 
 ## Features
 
