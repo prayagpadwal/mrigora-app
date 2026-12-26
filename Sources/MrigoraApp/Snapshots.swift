@@ -77,6 +77,7 @@ enum Snapshots {
         window.appearance = NSAppearance(named: appearance)
         // An offscreen window paints no background, so supply the real one.
         let host = NSHostingView(rootView: view
+            .environment(\.controlActiveState, .key)
             .frame(width: size.width, height: size.height)
             .background(Color(nsColor: .windowBackgroundColor)))
         window.contentView = host

@@ -1,14 +1,48 @@
+<div align="center">
+
+<img src="Resources/AppIcon.png" width="120" alt="Mrigora app icon">
+
 # Mrigora
 
-A native file browser for macOS. Mrigora gathers the files you care about into
-one Library, finds them with plain-English search such as *"invoices from
-gmail this month"*, and helps you make space without deleting anything
-outright.
+**Find any file on your Mac by describing it.**
 
-Built with SwiftUI and Apple's own frameworks only: no third-party packages.
+A free, open-source file browser for macOS. It gathers your files into one
+Library, understands plain-English searches, and helps you make space.
+
+![macOS 14 or later](https://img.shields.io/badge/macOS-14%20or%20later-1f4e79)
+![Apple silicon](https://img.shields.io/badge/Apple%20silicon-M1%20and%20later-1f4e79)
+![MIT license](https://img.shields.io/badge/license-MIT-3b82c4)
+
+[Install](#install) · [Features](#features) · [Supported Macs](#supported-macs) · [Privacy](#privacy)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png">
+  <img src="docs/images/home-light.png" alt="Mrigora's Home screen: files by kind, space you could free, and where downloads came from">
+</picture>
+
+</div>
 
 > **Beta:** Mrigora moves, renames and trashes real files. Keep a backup, and
 > please report anything that goes wrong in Issues.
+
+## See it
+
+### Search the way you talk
+
+Type *"pdfs from gmail this month"*. Each part Mrigora understood becomes a
+chip you can remove.
+
+![Search results for "pdfs from gmail this month"](docs/images/search.png)
+
+### Everything recent in one place
+
+![The Recents screen, showing files of every kind in a grid](docs/images/recents.png)
+
+### See what your developer tools leave behind
+
+![The Developer Junk screen, showing space used by Xcode, old projects and package managers](docs/images/developer-junk.png)
+
+*Screenshots show made-up sample files.*
 
 ## Features
 
@@ -32,28 +66,83 @@ Built with SwiftUI and Apple's own frameworks only: no third-party packages.
 - **Mac Health, menu bar and Shortcuts:** live readings, recent downloads and
   actions for Shortcuts and Siri.
 
-## Requirements
+## Supported Macs
 
-- An Apple silicon Mac with macOS 14 or later
-- Xcode with Swift 6 (the full app, not only the Command Line Tools)
+| Your Mac | Works? |
+|---|---|
+| Apple silicon: M1, M2, M3, M4, M5, including Pro, Max and Ultra | Yes |
+| Intel | Not supported |
 
-## Build and run
+Mrigora runs on **macOS 14 (Sonoma) or later**. So far it has been tested on an
+M5 Mac with macOS 26. If something is wrong on another Mac, please open an
+issue.
+
+Not sure what you have? Choose Apple menu > About This Mac.
+
+## Install
+
+There is no ready-made download yet, so you build Mrigora on your own Mac. It
+takes three commands, and you don't need to know how to code.
+
+**1. Get Xcode.** Install Xcode 26 or later from the
+[Mac App Store](https://apps.apple.com/app/xcode/id497799835). It is free but
+large. Your version of macOS must be new enough for that Xcode, which can mean
+newer than macOS 14. Open Xcode once and accept its terms, then
+run this in Terminal so your Mac uses it:
+
+```bash
+sudo xcode-select -s /Applications/Xcode.app
+```
+
+**2. Download Mrigora.**
+
+```bash
+git clone https://github.com/prayagpadwal/mrigora-app.git ~/mrigora-app
+```
+
+**3. Build and install it.** If Mrigora is already open, this closes it.
+
+```bash
+~/mrigora-app/scripts/install.sh
+```
+
+Mrigora is now in your Applications folder. The first time you open it, macOS
+asks for access to Desktop, Documents and Downloads. Mrigora can only show the
+folders you allow; you can change this later in System Settings > Privacy &
+Security > Files and Folders.
+
+### Update
+
+```bash
+git -C ~/mrigora-app pull && ~/mrigora-app/scripts/install.sh
+```
+
+### Uninstall
+
+Quit Mrigora and drag it from Applications to the Trash. To remove its saved
+data too, delete `~/Library/Application Support/Mrigora`. Your own files are
+not touched.
+
+### If something goes wrong
+
+- **The build can't find Xcode, or mentions Command Line Tools:** run the
+  `xcode-select` command from step 1 again.
+- **`codesign` fails:** move the `mrigora-app` folder out of iCloud Drive,
+  OneDrive or Dropbox, then try again.
+- **macOS keeps asking for folder access after updates:** create a self-signed
+  Code Signing certificate named `Mrigora Dev` in Keychain Access. The build
+  script uses it when it exists.
+
+## For developers
 
 ```bash
 ./scripts/test.sh        # run the tests
-./scripts/build-app.sh   # build Mrigora.app
-./scripts/install.sh     # build, then copy it to /Applications
+./scripts/build-app.sh   # build Mrigora.app without installing it
 ./scripts/snapshots.sh   # render every screen to PNG, with sample files only
 ```
 
 Build products go to `~/Library/Caches/Mrigora/build`. Set
-`MRIGORA_BUILD_DIR` to use another folder. Don't build inside a cloud-synced
-folder: the metadata it adds makes `codesign` fail.
-
-The app is signed to run on your own Mac. macOS may ask again for access to
-Desktop, Documents and Downloads after each build. To avoid that, create a
-self-signed Code Signing certificate named `Mrigora Dev` in Keychain Access;
-the build script uses it when it exists.
+`MRIGORA_BUILD_DIR` to use another folder.
 
 ## Privacy
 
@@ -73,13 +162,12 @@ activity, saved searches and workspaces) stays in
 
 ## Credits
 
-Mrigora was inspired by [Homy](https://tryhomy.app), a commercial file browser
-for the Mac. Mrigora is an independent project: it is not affiliated with or
-endorsed by Homy, and it contains none of Homy's code or artwork.
+Mrigora is an independent project, inspired by Finder and by file browsers such
+as [Homy](https://tryhomy.app). It is not affiliated with or endorsed by Apple
+or Homy.
 
-Product names mentioned in the app and in this repository belong to their
-owners and are used only to describe where files come from or which apps can
-open them.
+Product names belong to their owners. They are used only to describe where
+files come from or which apps can open them.
 
 ## License
 
