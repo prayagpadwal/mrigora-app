@@ -27,6 +27,10 @@ Library, understands plain-English searches, and helps you make space.
 
 ## See it
 
+One minute, with sound:
+
+https://github.com/user-attachments/assets/6ca69f10-4e23-4e6a-8bed-77d22845fc35
+
 ### Search the way you talk
 
 Type *"pdfs from gmail this month"*. Each part Mrigora understood becomes a
